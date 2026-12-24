@@ -5,10 +5,19 @@ Linux kernel, viewer/version and round-trip network latency. Save numeric
 samples and elapsed times for idle, builds, five running guests, and the
 combined load. Repeat with the same input revisions and display mode.
 
+## Advin results reported so far
+
+- NixOS installation and BIOS boot passed.
+- SSH authentication passed from the ThinkPad and MacBook.
+- Headless Sway and TigerVNC connectivity passed.
+- 1440×900 full screen passed on macOS after manually powering the output
+  on, setting a solid background and opening Wofi. Repeat the cold-boot
+  rendering check below with the updated configuration.
+
 ## Automated checks without a VPS
 
-- Run `git diff --check` and `bash -n scripts/cloud-work/install.sh
-  scripts/cloud-work/check-kvm.sh`.
+- Run `git diff --check`, `bash -n scripts/cloud-work/install.sh` and
+  `bash -n scripts/cloud-work/check-kvm.sh`.
 - Evaluate `config.system.build.toplevel.drvPath` for `work` and
   `arm-builder`, and `config.system.build.sdImage.drvPath` for `rpi4`
   and `rpi-hsm`. The repository's bare `cpx62` target requires an
@@ -21,6 +30,11 @@ combined load. Repeat with the same input revisions and display mode.
   generated networkd configuration and SSH settings. Confirm only SSH is
   allowed through the public firewall and the VNC listener uses loopback.
   Build Disko's output without executing it on the validation machine.
+- In a local software-rendered fixture, capture the empty workspace
+  before launching an app. With an RFB client, request one resize in each
+  mode and confirm the fixed framebuffer stays at 1440×900 while dynamic
+  mode accepts the requested size. Test a shortcut, text clipboard both
+  ways, and reconnect with the application still running.
 
 ## Automated checks on the VPS
 
@@ -50,7 +64,21 @@ the VPS. The probe requires KVM and has no TCG fallback. If configured,
 verify that both Advin addresses accept SSH and check routing with
 `ip -4 route get CLIENT_IP from FLOATING_IP`.
 
-Record a 60-second baseline with the VNC client connected at 1920×1080.
+Before opening a viewer or launching an app after reboot, capture the
+compositor directly as the workstation user.
+
+```bash
+runtime="$XDG_RUNTIME_DIR/cloud-work-sway"
+WAYLAND_DISPLAY="$(cat "$runtime/display")" grim -o HEADLESS-1 /tmp/cloud-work-first-frame.png
+```
+
+The capture should show the solid dark gray background and status bar
+without manual output commands. In fixed mode it should be 1440×900
+unless the instance overrides the startup dimensions. If the capture is
+black, save the Sway and WayVNC journal for that boot and record the
+`wayvncctl output-list` result before changing anything.
+
+Record a 60-second baseline with the VNC client connected at fixed 1440×900.
 Repeat while building, while all five VMs are active, then while building
 with the VMs active. Start one sample per terminal if collecting
 simultaneously.
@@ -63,6 +91,7 @@ vmstat 1 60
 iostat -xz 1 60
 sar -n DEV 1 60
 cat /proc/pressure/{cpu,memory,io}
+pidstat -C 'sway|wayvnc|sshd' -u -r 1 60
 ```
 
 Track idle memory, `MemAvailable`, CPU usage and steal, disk utilization and
@@ -72,6 +101,13 @@ Start with just the configured 4 GiB zram. Some optional AgentSec workloads
 document higher host admission thresholds. Record an admission failure and
 use a larger test host or an explicitly sized temporary swap allocation when
 the upstream test requires it.
+
+For VNC tuning, compare the same 60-second typing, scrolling, workspace
+switching and window-drag sequence at fixed 1440×900 and 30 FPS, then at
+20 FPS. Repeat on the external monitor in dynamic mode and record the
+actual mode from `wayvncctl output-list`. Compare Sway, WayVNC and SSH CPU,
+interface throughput, and approximate input-to-screen delay. Keep the
+viewer encoding, workload and network path consistent between runs.
 
 ### Build and run AgentSec
 
@@ -126,7 +162,7 @@ non-production credentials for this acceptance run.
   plus sudo independently. Check the Advin floating address again after
   attachment or recreation.
 - Reboot, record time from SSH readiness to the first interactive
-  1920×1080 desktop, then check i3status, Wofi, Cosmic Terminal, Thunar,
+  1440×900 desktop, then check i3status, Wofi, Cosmic Terminal, Thunar,
   `bindpeek --list`, SwayOSD and an XWayland client. Verify desktop recovery after
   a service restart and confirm that the display is available before
   anyone logs in at the provider console.
@@ -135,6 +171,13 @@ non-production credentials for this acceptance run.
   layout switching with Alt+Shift, and typing Finnish and Russian in
   Cosmic Terminal. Copy a short Unicode string in both directions, including
   between the remote Wayland terminal and a remote XWayland app.
+- In fixed mode, enter and exit full screen on the MacBook and ThinkPad
+  and resize the viewer window. The remote mode must stay at 1440×900.
+  Then enable client resizing on both ends. With one TigerVNC viewer,
+  resize the window, move it between the MacBook display and the external
+  monitor, and enter full screen on each. Check the reported remote size,
+  screen edges, pointer alignment, and text rendering. Return to fixed
+  mode and verify that a Sway restart restores 1440×900.
 - Compare idle and combined-load interactivity using the same viewer and
   network. Open Wofi, type and scroll in a terminal, switch workspaces and
   drag a window. Record visible stalls and approximate input-to-screen delay.

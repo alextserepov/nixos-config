@@ -19,13 +19,19 @@ in
     };
     resolution.width = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 1920;
-      description = "Virtual output width in pixels.";
+      default = 1440;
+      description = "Startup width of the virtual output in pixels.";
     };
     resolution.height = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 1080;
-      description = "Virtual output height in pixels.";
+      default = 900;
+      description = "Startup height of the virtual output in pixels.";
+    };
+    resolution.allowClientResize = lib.mkEnableOption "WayVNC client resizing of the virtual output";
+    wayvnc.maxFps = lib.mkOption {
+      type = lib.types.ints.between 1 60;
+      default = 30;
+      description = "Maximum frame rate for WayVNC capture.";
     };
     tailscale.enable = lib.mkEnableOption "Tailscale on the cloud workstation";
   };

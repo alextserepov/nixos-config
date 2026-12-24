@@ -4,12 +4,16 @@ let
   sway = nixosConfig.programs.sway.package;
   output = "HEADLESS-1";
   resolution = with cloudWork.resolution; "${toString width}x${toString height}";
+  wayvncOptions = [
+    "--output=${output}"
+    "--max-fps=${toString cloudWork.wayvnc.maxFps}"
+  ] ++ lib.optional (!cloudWork.resolution.allowClientResize) "--disable-resizing";
   ready = pkgs.writeShellScript "cloud-work-sway-ready" ''
     set -eu
     for attempt in {1..50}; do
       if [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]] &&
           ${sway}/bin/swaymsg -rt get_outputs |
-          ${pkgs.jq}/bin/jq -e 'any(.[]; .name == "${output}" and .active)' >/dev/null; then
+          ${pkgs.jq}/bin/jq -e 'any(.[]; .name == "${output}" and .active and .power)' >/dev/null; then
         printf '%s\n' "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/cloud-work-sway/display"
         exec ${pkgs.systemd}/bin/systemd-notify --ready
       fi
@@ -29,7 +33,7 @@ let
     export WAYLAND_DISPLAY
     read -r WAYLAND_DISPLAY < "$XDG_RUNTIME_DIR/cloud-work-sway/display"
     test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-    exec ${pkgs.wayvnc}/bin/wayvnc --config=${vncConfig} --output=${output} --disable-resizing \
+    exec ${pkgs.wayvnc}/bin/wayvnc --config=${vncConfig} ${lib.escapeShellArgs wayvncOptions} \
       --socket="$XDG_RUNTIME_DIR/cloud-work-sway/wayvncctl" 127.0.0.1 5900
   '';
 in
@@ -39,7 +43,12 @@ in
   wayland.windowManager.sway = {
     package = sway;
     xwayland = true;
-    config.output.${output}.mode = resolution;
+    config.output.${output} = {
+      mode = resolution;
+      power = "on";
+      # Paint an empty workspace before any applications are launched.
+      bg = "#181818 solid_color";
+    };
     config.startup = lib.mkBefore [ { command = "${ready}"; } ];
     systemd = {
       enable = true;

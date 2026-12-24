@@ -209,7 +209,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5900:127.0.0.1:5900 cloud-work
   viewer's keyboard grab.
 
 Sway runs as a lingering user service and owns the `HEADLESS-1` display.
-WayVNC waits for that output and its Wayland socket. Its listener accepts
+The output starts powered on with a solid background. WayVNC waits for the
+powered output and its Wayland socket. Its listener accepts
 local connections on IPv4 loopback only. The SSH tunnel provides
 authentication and encryption. Treat other software on the VPS and client
 as local trusted users of the listener. Clipboard sync is standard VNC text
@@ -223,11 +224,47 @@ or administer the session over SSH. Run `bindpeek --list` in the desktop
 terminal to see bindings. Its hold-to-show overlay reads physical evdev
 devices, while WayVNC sends Wayland virtual keyboard events.
 
-Set `cloudWork.resolution.width` and `.height` in the instance module to
-change the display mode. To apply a changed desktop service or recover a
-failed compositor, run `systemctl --user restart cloud-work-sway`. A
-compositor restart closes its graphical applications. Closing the viewer or
+### Fixed and dynamic display modes
+
+The startup mode is **1440×900**. Existing instance modules that explicitly
+set another width or height keep those values. Set `cloudWork.resolution.width`
+and `.height` in the instance module to choose a different startup mode.
+
+- **Fixed (default)** Keep `cloudWork.resolution.allowClientResize = false` and
+  turn off **Resize remote session to the local window** in TigerVNC
+  (`RemoteResize=0`). You can enter full screen at the same remote
+  resolution. Fixed mode keeps the framebuffer size predictable on larger
+  monitors.
+- **Dynamic** Set `cloudWork.resolution.allowClientResize = true` and enable
+  **Resize remote session to the local window** (`RemoteResize=1`) in
+  TigerVNC. On either operating system, move the viewer to the desired
+  monitor in windowed mode, then enter full screen on that monitor. Do this
+  with one connected viewer requesting a resize. Confirm the remote size,
+  since local scaling and full-screen behavior depend on the viewer and OS.
+  [TigerVNC viewer options](https://tigervnc.org/doc/vncviewer.html)
+
+Check the current remote mode over SSH.
+
+```bash
+wayvncctl --socket="$XDG_RUNTIME_DIR/cloud-work-sway/wayvncctl" output-list
+```
+
+After rebuilding with a new display policy, restart the desktop from SSH
+with `systemctl --user restart cloud-work-sway` to return to its configured
+startup mode. This closes graphical applications. Closing the viewer or
 restarting only `cloud-work-wayvnc` leaves the Sway applications running.
+
+### Software rendering performance
+
+Sway uses Pixman and WayVNC captures without GPU features. Keep the solid
+background and start at fixed 1440×900, which has 37.5% fewer pixels than
+1920×1080. The default `cloudWork.wayvnc.maxFps` is 30. Compare 20 FPS if
+scrolling or resizing competes with builds or VMs. Apply frame-rate-only
+changes by rebuilding and restarting just WayVNC. Start with TigerVNC's
+automatic encoding. Measure CPU, throughput and input delay before changing
+compression or color settings. Higher compression can shift load from the
+network to the VPS CPU. [WayVNC options](https://manpages.ubuntu.com/manpages/tenacious/man1/wayvnc.1.html)
+[TigerVNC encoding options](https://tigervnc.org/doc/vncviewer.html)
 
 ## Back up before deleting the VPS
 

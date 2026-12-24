@@ -28,7 +28,12 @@
       # Paste the complete line from the dedicated client's public key file.
     ];
 
-    resolution = { width = 1920; height = 1080; };
+    resolution = {
+      width = 1440;
+      height = 900;
+      allowClientResize = false;
+    };
+    wayvnc.maxFps = 30;
     tailscale.enable = false;
   };
 }
