@@ -238,10 +238,16 @@ and `.height` in the instance module to choose a different startup mode.
 - **Dynamic** Set `cloudWork.resolution.allowClientResize = true` and enable
   **Resize remote session to the local window** (`RemoteResize=1`) in
   TigerVNC. On either operating system, move the viewer to the desired
-  monitor in windowed mode, then enter full screen on that monitor. Do this
-  with one connected viewer requesting a resize. Confirm the remote size,
-  since local scaling and full-screen behavior depend on the viewer and OS.
+  monitor in windowed mode, then enter full screen with **Current monitor**
+  (`FullScreenMode=Current`). The VPS has one virtual output. Use one viewer
+  for resize requests and confirm the remote size after moving between displays.
   [TigerVNC viewer options](https://tigervnc.org/doc/vncviewer.html)
+
+Dynamic mode uses a NeatVNC compatibility patch for TigerVNC releases that
+assign a new monitor ID when entering full screen. Some releases log a resize
+warning while the request is still in progress. Check the resulting mode
+before treating that warning as a failure.
+[Upstream resize discussion](https://github.com/TigerVNC/tigervnc/issues/2085)
 
 Check the current remote mode over SSH.
 

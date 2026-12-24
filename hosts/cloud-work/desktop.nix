@@ -4,10 +4,16 @@ let
   sway = nixosConfig.programs.sway.package;
   output = "HEADLESS-1";
   resolution = with cloudWork.resolution; "${toString width}x${toString height}";
+  allowClientResize = cloudWork.resolution.allowClientResize;
+  wayvncPackage = if allowClientResize then pkgs.wayvnc.override {
+    neatvnc = pkgs.neatvnc.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./neatvnc-single-output-resize.patch ];
+    });
+  } else pkgs.wayvnc;
   wayvncOptions = [
     "--output=${output}"
     "--max-fps=${toString cloudWork.wayvnc.maxFps}"
-  ] ++ lib.optional (!cloudWork.resolution.allowClientResize) "--disable-resizing";
+  ] ++ lib.optional (!allowClientResize) "--disable-resizing";
   ready = pkgs.writeShellScript "cloud-work-sway-ready" ''
     set -eu
     for attempt in {1..50}; do
@@ -33,7 +39,7 @@ let
     export WAYLAND_DISPLAY
     read -r WAYLAND_DISPLAY < "$XDG_RUNTIME_DIR/cloud-work-sway/display"
     test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-    exec ${pkgs.wayvnc}/bin/wayvnc --config=${vncConfig} ${lib.escapeShellArgs wayvncOptions} \
+    exec ${wayvncPackage}/bin/wayvnc --config=${vncConfig} ${lib.escapeShellArgs wayvncOptions} \
       --socket="$XDG_RUNTIME_DIR/cloud-work-sway/wayvncctl" 127.0.0.1 5900
   '';
 in
@@ -102,5 +108,5 @@ in
     };
   };
 
-  home.packages = [ pkgs.wayvnc pkgs.wev ];
+  home.packages = [ wayvncPackage pkgs.wev ];
 }
