@@ -127,7 +127,7 @@ non-production credentials for this acceptance run.
   attachment or recreation.
 - Reboot, record time from SSH readiness to the first interactive
   1920×1080 desktop, then check i3status, Wofi, Cosmic Terminal, Thunar,
-  Bindpeek, SwayOSD and an XWayland client. Verify desktop recovery after
+  `bindpeek --list`, SwayOSD and an XWayland client. Verify desktop recovery after
   a service restart and confirm that the display is available before
   anyone logs in at the provider console.
 - Test macOS and Linux viewers. Use `wev` in the desktop to see Super,

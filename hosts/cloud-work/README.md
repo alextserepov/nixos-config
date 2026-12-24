@@ -219,7 +219,9 @@ clipboard sharing in the viewer when handling sensitive text.
 The cloud bar shows CPU, RAM, free disk space, local time and the wired
 address. The laptop's Wi-Fi, Hyprlock and wlogout shortcuts are omitted
 from the headless session. Close the viewer to leave the desktop running,
-or administer the session over SSH.
+or administer the session over SSH. Run `bindpeek --list` in the desktop
+terminal to see bindings. Its hold-to-show overlay reads physical evdev
+devices, while WayVNC sends Wayland virtual keyboard events.
 
 Set `cloudWork.resolution.width` and `.height` in the instance module to
 change the display mode. To apply a changed desktop service or recover a

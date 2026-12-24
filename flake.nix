@@ -37,7 +37,7 @@
             ]
             ++ nixpkgs.lib.optionals (builtins.pathExists hw) [ hw ]
             ++ nixpkgs.lib.optionals (hostname == "work") [
-              (import ./modules/nixos/bindpeek.nix inputs.bindpeek)
+              (import ./modules/nixos/bindpeek.nix inputs.bindpeek { })
             ]
 	    ++ [
             {
@@ -96,7 +96,7 @@
           modules = [
             inputs.disko.nixosModules.disko
             inputs.home-manager-cloud.nixosModules.home-manager
-            (import ./modules/nixos/bindpeek.nix inputs.bindpeek)
+            (import ./modules/nixos/bindpeek.nix inputs.bindpeek { watchModifiers = false; })
             ./hosts/cloud-work/configuration.nix
           ];
         };

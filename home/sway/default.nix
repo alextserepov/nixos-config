@@ -44,8 +44,7 @@ in
 
         startup = [
           { command = "${pkgs.autotiling-rs}/bin/autotiling-rs"; }
-          { command = "bindpeek"; }
-        ];
+        ] ++ lib.optional laptop { command = "bindpeek"; };
 
         keybindings = lib.mkOptionDefault ({
           "Mod4+q" = "kill";
