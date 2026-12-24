@@ -16,6 +16,11 @@
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nixpkgs-cloud.url = "github:NixOS/nixpkgs/nixos-26.11";
+    home-manager-cloud = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs-cloud";
+    };
   };
 
   outputs = { self, nixpkgs, home-manager, nixos-hardware, ...}@inputs:
@@ -32,23 +37,7 @@
             ]
             ++ nixpkgs.lib.optionals (builtins.pathExists hw) [ hw ]
             ++ nixpkgs.lib.optionals (hostname == "work") [
-              inputs.bindpeek.nixosModules.default
-
-              ({ ... }: {
-                programs.bindpeek = {
-                  enable = true;
-
-                  package =
-                  inputs.bindpeek.packages.${system}.default.overrideAttrs (old: {
-                    postPatch = (old.postPatch or "") + ''
-                      substituteInPlace src/LayerPlacement.cpp \
-                        --replace-fail \
-                        'window->setWantsToBeOnActiveScreen(true);' \
-                        'window->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);'
-                    '';
-                  });
-                 };
-               })
+              (import ./modules/nixos/bindpeek.nix inputs.bindpeek)
             ]
 	    ++ [
             {
@@ -102,6 +91,15 @@
     in
     {
       nixosConfigurations = {
+        cloud-work = inputs.nixpkgs-cloud.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            inputs.disko.nixosModules.disko
+            inputs.home-manager-cloud.nixosModules.home-manager
+            (import ./modules/nixos/bindpeek.nix inputs.bindpeek)
+            ./hosts/cloud-work/configuration.nix
+          ];
+        };
         work = mkHost { hostname = "work"; };
         cpx62 = mkHost { hostname = "cpx62"; system = "x86_64-linux"; };
         arm-builder = nixpkgs.lib.nixosSystem {

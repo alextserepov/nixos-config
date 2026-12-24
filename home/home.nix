@@ -9,6 +9,7 @@
     ./hyprland
     ./sway
     ./theme.nix
+    ./development.nix
   ];
 
   home.stateVersion = "25.11";
@@ -20,10 +21,6 @@
 
 
   home.packages = with pkgs; [
-    ripgrep
-    fd
-    jq
-    tree
     google-chrome
     gcr
     slack
@@ -33,11 +30,8 @@
     gnome-calendar
     wlogout
     networkmanagerapplet
-    chromium
     gtk4.dev
-    codex
     qutebrowser
-    openssl
     openfortivpn
     neomutt
     pass
@@ -53,12 +47,6 @@
       DEFAULT = "https://google.com{}";
       nw = "https://nixos.org{}";
     };
-  };
-
-  programs.neovim = {
-    enable = true;
-    viAlias = true;
-    vimAlias = true;
   };
 
   programs.bash = {
@@ -118,29 +106,12 @@
   };
   
   programs.git = {
-    enable = true;
     settings = {
       User = {
         name = "Aleksandr Tserepov-Savolainen";
 	email = "aleksandr.tserepov-savolainen@unikie.com";
       };
-      core.editor = "emacs -nw";
     };
-  };
-
-  programs.emacs = {
-    enable = true;
-    extraPackages = epkgs: with epkgs; [
-      magit
-      use-package
-      eglot
-      company
-      flycheck
-      nix-mode
-    ];
-    extraConfig = ''
-      (load-theme 'wheatgrass t)
-    '';
   };
 
   services.ssh-agent = {
@@ -149,9 +120,6 @@
     socket = "ssh-agent";
   };
   
-  programs.direnv.enable = true;
-  programs.direnv.nix-direnv.enable = true;
-
   programs.home-manager.enable = true;
 
   services.gnome-keyring = {

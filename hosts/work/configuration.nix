@@ -1,6 +1,8 @@
 { config, pkgs, lib, ... }:
 
 {
+  imports = [ ../../modules/nixos/sway-workstation.nix ];
+
   powerManagement.enable = true;
   
   nix.settings = {
@@ -80,12 +82,6 @@
     extraGroups = [ "wheel" "networkmanager" "lp" "scanner" "docker" ];
   };
 
-  programs.thunar.enable = true;
-  programs.xfconf.enable = true;
-  services.gvfs.enable = true;
-  services.tumbler.enable = true;
-  services.udisks2.enable = true;
-
   environment.systemPackages = with pkgs; [
     emacs
     wget
@@ -118,11 +114,6 @@
 
   programs.hyprland.enable = true;
 
-  programs.sway = {
-    enable = true;
-    wrapperFeatures.gtk = true;
-  };
-  
   services.displayManager.gdm.enable = true;
   services.displayManager.gdm.wayland = true;
   
@@ -132,13 +123,6 @@
     pkgs.xdg-desktop-portal-wlr
     pkgs.xdg-desktop-portal-gtk
     ];
-
-  fonts.packages = with pkgs; [
-    nerd-fonts.jetbrains-mono
-    noto-fonts
-    noto-fonts-color-emoji
-  ];
-
 
   nix.distributedBuilds = true;
   nix.settings.secret-key-files =
