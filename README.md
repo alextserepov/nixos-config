@@ -1,11 +1,12 @@
 # nixos-config-builder
 
-NixOS + Home Manager flake with Hetzner Cloud builder automation.
+NixOS + Home Manager flake with Hetzner Cloud builders and an ephemeral CloudSat workstation.
 
 ## Features
 
 - Multiple NixOS host configurations via `mkHost`:
   - `work` (x86_64)
+  - [`hdnix` (x86_64)](hosts/hdnix/README.md) with headless Sway and CloudSat lifecycle commands
   - `cpx62` (x86_64)
 - Dedicated ARM builder host:
   - `arm-builder` (aarch64) using `disko` for disk layout

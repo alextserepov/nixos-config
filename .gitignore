@@ -4,3 +4,6 @@ result
 .env
 secrets/*.agekey
 logs/
+# Per-instance, reviewed CloudSat modules
+/hosts/hdnix/platform.nix
+/hosts/hdnix/hardware-configuration.nix

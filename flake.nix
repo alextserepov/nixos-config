@@ -3,6 +3,11 @@
 
   inputs = {
     nixpkgs.url="github:NixOS/nixpkgs/nixos-25.11";
+    cloud-nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    cloud-home = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "cloud-nixpkgs";
+    };
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
@@ -20,7 +25,9 @@
 
   outputs = { self, nixpkgs, home-manager, nixos-hardware, ...}@inputs:
     let
-      mkHost = { hostname, system ? "x86_64-linux", username ? "alextserepov" }:
+      mkHost = { hostname, system ? "x86_64-linux", username ? "alextserepov",
+        nixpkgsInput ? nixpkgs, homeInput ? home-manager }:
+        let nixpkgs = nixpkgsInput; in
         nixpkgs.lib.nixosSystem {
           inherit system;
           modules =
@@ -57,8 +64,11 @@
               };
             }
             
-            home-manager.nixosModules.home-manager
+            homeInput.nixosModules.home-manager
             {
+              home-manager.extraSpecialArgs = {
+                headless = hostname == "hdnix";
+              };
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
 
@@ -70,6 +80,18 @@
             }
           ];
     };
+        cloudApps = system:
+          let pkgs = inputs.cloud-nixpkgs.legacyPackages.${system}; in
+          builtins.listToAttrs (map (action: {
+            name = "hdnix-${action}";
+            value = {
+              type = "app";
+              program = toString (pkgs.writeShellScript "hdnix-${action}" ''
+                export PATH=${pkgs.lib.makeBinPath [ pkgs.openssh pkgs.git ]}:$PATH
+                exec ${pkgs.python3}/bin/python3 ${./scripts/cloudsat/hdnix.py} ${action} "$@"
+              '');
+            };
+          }) [ "up" "deploy" "connect" "status" "down" ]);
         overlayPkcs11ProxyTii = final: prev: {
           pkcs11-proxy-tii = prev.stdenv.mkDerivation {
             pname = "pkcs11-proxy";
@@ -102,6 +124,11 @@
     in
     {
       nixosConfigurations = {
+        hdnix = mkHost {
+          hostname = "hdnix";
+          nixpkgsInput = inputs.cloud-nixpkgs;
+          homeInput = inputs.cloud-home;
+        };
         work = mkHost { hostname = "work"; };
         cpx62 = mkHost { hostname = "cpx62"; system = "x86_64-linux"; };
         arm-builder = nixpkgs.lib.nixosSystem {
@@ -182,7 +209,7 @@
         }
       );
 
-      apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
+      apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: cloudApps system // {
         arm-builder-up = {
           type = "app";
           program = "${self.packages.${system}.arm-builder-up}/bin/arm-builder-up";
@@ -235,6 +262,6 @@
           type = "app";
           program = "${self.packages.${system}.nix-builder-down}/bin/nix-builder-down";
         };
-      });
+      }) // nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-darwin" ] cloudApps;
     };
 }

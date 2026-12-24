@@ -102,6 +102,7 @@
     orca-slicer
     freecad
     vscode
+    libreoffice
   ];
 
   services.keyd = {

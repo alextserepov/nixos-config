@@ -1,19 +1,18 @@
-{ config, pkgs, ... }:
+{ headless, lib, pkgs, ... }:
 
 {
   home.username = "alextserepov";
   home.homeDirectory = "/home/alextserepov";
   home.file."Pictures/wallpapers/.keep".text =  "";
 
-  imports = [
-    ./hyprland
+  imports = lib.optional (!headless) ./hyprland ++ [
     ./sway
     ./theme.nix
   ];
 
-  home.stateVersion = "25.11";
+  home.stateVersion = if headless then "26.11" else "25.11";
 
-  wayland.windowManager.hyprland.settings.monitor = [
+  wayland.windowManager.hyprland.settings.monitor = lib.mkIf (!headless) [
     "DP-5,1920x1080@60,0x0,1"
     "eDP-1,preferred,1920x0,1"
   ];
@@ -25,24 +24,26 @@
     jq
     tree
     google-chrome
-    gcr
+    (if headless then gcr_4 else gcr)
     slack
     hcloud
     polkit_gnome
-    pavucontrol
+  ] ++ lib.optional (!headless) pavucontrol ++ [
     gnome-calendar
+  ] ++ lib.optionals (!headless) [
     wlogout
     networkmanagerapplet
+  ] ++ [
     chromium
     gtk4.dev
     codex
-    qutebrowser
     openssl
     openfortivpn
     neomutt
     pass
     gnupg
-    pinentry-gtk2
+    (if headless then pinentry-gnome3 else pinentry-gtk2)
+  ] ++ lib.optionals (!headless) [
     swww
     alsa-utils
   ];
@@ -50,10 +51,12 @@
   programs.qutebrowser = {
     enable = true;
     searchEngines = {
-      DEFAULT = "https://google.com{}";
-      nw = "https://nixos.org{}";
+      DEFAULT = "https://google.com/search?query={}";
+      nw = "https://nixos.org/packages?query={}";
     };
   };
+
+  xdg.configFile."qutebrowser/config.py" = lib.mkIf (!headless) { force = true; };
 
   programs.neovim = {
     enable = true;
@@ -145,9 +148,8 @@
 
   services.ssh-agent = {
     enable = true;
-    enableBashIntegration = true;
     socket = "ssh-agent";
-  };
+  } // lib.optionalAttrs (!headless) { enableBashIntegration = true; };
   
   programs.direnv.enable = true;
   programs.direnv.nix-direnv.enable = true;
