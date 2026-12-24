@@ -1,4 +1,4 @@
-# nixos-config-builder
+# nixos-config
 
 NixOS + Home Manager flake with Hetzner Cloud builder automation.
 
@@ -17,6 +17,14 @@ NixOS + Home Manager flake with Hetzner Cloud builder automation.
   - NixOS builder lifecycle: `arm-builder-up`, `arm-builder-install`, `arm-builder-rescue`, `arm-builder-up-install`, `arm-builder-deploy`, `arm-builder-trust`, `arm-builder-down`
   - Ubuntu builder lifecycle: `ubuntu-arm-builder-up`, `ubuntu-arm-builder-setup`, `ubuntu-arm-builder-up-setup`, `ubuntu-arm-builder-trust`, `ubuntu-arm-builder-down`
   - Alias: `nix-builder-down` -> `arm-builder-down`
+
+## Advin cloud workstation
+
+`cloud-work` is an x86-64 NixOS 26.11 workstation with headless Sway,
+SSH-tunneled WayVNC, development tools and KVM support. See the
+[installation and remote access guide](hosts/cloud-work/README.md),
+[private instance flake example](hosts/cloud-work/instance-example/) and
+[acceptance checklist](hosts/cloud-work/validation.md).
 
 ## Ubuntu ARM builder setup (Hetzner Cloud)
 
@@ -88,5 +96,5 @@ For the NixOS-based builder, use the `arm-builder-*` scripts instead of the Ubun
 
 ## Notes
 
-- The flake pins `nixpkgs` and `home-manager` to release `25.11`.
+- Existing hosts keep their pinned 25.11 inputs. `cloud-work` uses separate 26.11 inputs.
 - `nix-builder-down` is an alias for `arm-builder-down`.
